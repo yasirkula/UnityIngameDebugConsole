@@ -18,6 +18,7 @@ namespace IngameDebugConsole
 		private SerializedProperty startMinimized;
 		private SerializedProperty toggleWithKey;
 		private SerializedProperty toggleKey;
+		private SerializedProperty openGesture;
 		private SerializedProperty enableSearchbar;
 		private SerializedProperty topSearchbarMinWidth;
 		private SerializedProperty copyAllLogsOnResizeButtonClick;
@@ -65,6 +66,7 @@ namespace IngameDebugConsole
 #else
 			toggleKey = serializedObject.FindProperty( "toggleKey" );
 #endif
+			openGesture = serializedObject.FindProperty( "openGesture" );
 			enableSearchbar = serializedObject.FindProperty( "enableSearchbar" );
 			topSearchbarMinWidth = serializedObject.FindProperty( "topSearchbarMinWidth" );
 			receiveLogsWhileInactive = serializedObject.FindProperty( "receiveLogsWhileInactive" );
@@ -128,6 +130,7 @@ namespace IngameDebugConsole
 			EditorGUILayout.PropertyField( toggleWithKey );
 			if( toggleWithKey.boolValue )
 				DrawSubProperty( toggleKey );
+			EditorGUILayout.PropertyField( openGesture );
 
 			EditorGUILayout.Space();
 

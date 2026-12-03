@@ -56,6 +56,18 @@ Simply place **IngameDebugConsole** prefab to your scene. Hovering the cursor ov
 
 While testing on Unity editor, right clicking a log entry will open the corresponding line in external script editor, similar to double clicking a log in Unity Console.
 
+## OPEN GESTURE
+
+The console window can be opened with a touch gesture, e.g. on a device where the popup is hidden. To enable it, set **Open Gesture** in the Inspector of *IngameDebugConsole* to **Multi Finger Hold** (it is *None* by default):
+
+- **Finger Count**: number of fingers that should be held on the screen (3 by default)
+- **Hold Duration**: how long the fingers should be held, in seconds, unaffected by time scale (0.6 by default)
+- **Movement Tolerance**: how far each finger is allowed to move during the hold, in millimetres (2.5 by default)
+
+The gesture only opens the console window, it doesn't close it. Touches aren't consumed, so your game receives them as well.
+
+To add a new gesture, implement `IDebugLogGestureRecognizer`, add a value to `DebugLogOpenGestureType` and create the recognizer in `DebugLogOpenGesture.Initialize` (its parameters go to `DebugLogOpenGesture` and `DebugLogOpenGestureDrawer`).
+
 ## COMMAND CONSOLE
 
 ### Executing Commands

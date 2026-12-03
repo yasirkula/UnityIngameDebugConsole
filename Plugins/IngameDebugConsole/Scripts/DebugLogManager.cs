@@ -118,6 +118,11 @@ namespace IngameDebugConsole
 
 		[SerializeField]
 		[HideInInspector]
+		[Tooltip( "Touch gesture that opens the console window" )]
+		private DebugLogOpenGesture openGesture = new DebugLogOpenGesture();
+
+		[SerializeField]
+		[HideInInspector]
 		[Tooltip( "If enabled, the console window will have a searchbar" )]
 		private bool enableSearchbar = true;
 
@@ -523,6 +528,8 @@ namespace IngameDebugConsole
 			dummyLogEntryTimestamp = new DebugLogEntryTimestamp();
 			nullPointerEventData = new PointerEventData( null );
 
+			openGesture.Initialize();
+
 			poolLogEntryAction = PoolLogEntry;
 			removeUncollapsedLogEntryAction = RemoveUncollapsedLogEntry;
 			shouldRemoveCollapsedLogEntryPredicate = ShouldRemoveCollapsedLogEntry;
@@ -710,6 +717,10 @@ namespace IngameDebugConsole
 				}
 			}
 #endif
+
+			// IsPerformed is called even while the window is visible so that the gesture keeps track of the fingers
+			if( openGesture.IsPerformed() && !isLogWindowVisible )
+				ShowLogWindow();
 		}
 
 		private void LateUpdate()
