@@ -863,8 +863,7 @@ MonoBehaviour:
   popupVisibility: 0
   popupVisibilityLogFilter: -1
   startMinimized: 1
-  toggleWithKey: 1
-  toggleKey: 96
+  visibilityTriggers: []
   enableSearchbar: 1
   topSearchbarMinWidth: 360
   copyAllLogsOnResizeButtonClick: 0
@@ -920,6 +919,9 @@ MonoBehaviour:
   popupManager: {fileID: 11491080}
   logItemsScrollRect: {fileID: 11405548}
   recycledListView: {fileID: 11453682}
+  references:
+    version: 2
+    RefIds: []
 --- !u!114 &114573443145823088
 MonoBehaviour:
   m_ObjectHideFlags: 0

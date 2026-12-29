@@ -101,20 +101,8 @@ namespace IngameDebugConsole
 		[Tooltip( "If enabled, console window will initially be invisible" )]
 		private bool startMinimized = true;
 
-		[SerializeField]
-		[HideInInspector]
-		[Tooltip( "If enabled, pressing the Toggle Key will show/hide (i.e. toggle) the console window at runtime" )]
-		private bool toggleWithKey = false;
-
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-		[SerializeField]
-		[HideInInspector]
-		public InputAction toggleBinding = new InputAction( "Toggle Binding", type: InputActionType.Button, binding: "<Keyboard>/backquote", expectedControlType: "Button" );
-#else
-		[SerializeField]
-		[HideInInspector]
-		private KeyCode toggleKey = KeyCode.BackQuote;
-#endif
+        [SerializeReference]
+        private IConsoleVisibilityTrigger[] visibilityTriggers;
 
 		[SerializeField]
 		[HideInInspector]
@@ -482,6 +470,10 @@ namespace IngameDebugConsole
 			recycledListView.Initialize( this, logEntriesToShow, timestampsOfLogEntriesToShow, logItemPrefab.Transform.sizeDelta.y );
             commandInputField.Initialize(this);
 
+            visibilityTriggers = System.Array.FindAll(visibilityTriggers ?? new IConsoleVisibilityTrigger[0], (e) => e != null);
+            foreach (IConsoleVisibilityTrigger trigger in visibilityTriggers)
+                trigger.Initialize(this);
+
 			if( minimumWidth < 100f )
 				minimumWidth = 100f;
 			if( minimumHeight < 200f )
@@ -540,17 +532,6 @@ namespace IngameDebugConsole
 			Application.quitting += OnApplicationQuitting;
 
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-			toggleBinding.performed += ( context ) =>
-			{
-				if( toggleWithKey )
-				{
-					if( isLogWindowVisible )
-						HideLogWindow();
-					else
-						ShowLogWindow();
-				}
-			};
-
 			// On new Input System, scroll sensitivity is much higher than legacy Input system
 			logItemsScrollRect.scrollSensitivity *= 0.25f;
 #endif
@@ -560,6 +541,9 @@ namespace IngameDebugConsole
 		{
 			if( Instance != this )
 				return;
+
+            foreach (IConsoleVisibilityTrigger trigger in visibilityTriggers)
+                trigger.OnEnable(this);
 
 			if( !receiveLogsWhileInactive )
 			{
@@ -588,11 +572,6 @@ namespace IngameDebugConsole
 			DebugLogConsole.AddCommand<string>( "logs.save", "Saves logs to the specified file", SaveLogsToFile );
 #endif
 
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-			if( toggleWithKey )
-				toggleBinding.Enable();
-#endif
-
 			//Debug.LogAssertion( "assert" );
 			//Debug.LogError( "error" );
 			//Debug.LogException( new System.IO.EndOfStreamException() );
@@ -605,6 +584,9 @@ namespace IngameDebugConsole
 			if( Instance != this )
 				return;
 
+            foreach (IConsoleVisibilityTrigger trigger in visibilityTriggers)
+                trigger.OnDisable(this);
+
 			if( !receiveLogsWhileInactive )
 				Application.logMessageReceivedThreaded -= ReceivedLog;
 
@@ -614,11 +596,6 @@ namespace IngameDebugConsole
 #endif
 
 			DebugLogConsole.RemoveCommand( "logs.save" );
-
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-			if( toggleBinding.enabled )
-				toggleBinding.Disable();
-#endif
 		}
 
 		private void Start()
@@ -694,22 +671,8 @@ namespace IngameDebugConsole
 			}
 #endif
 
-#if !ENABLE_INPUT_SYSTEM || ENABLE_LEGACY_INPUT_MANAGER
-			// Toggling the console with toggleKey is handled in Update instead of LateUpdate because
-			// when we hide the console, we don't want the commandInputField to capture the toggleKey.
-			// InputField captures input in LateUpdate so deactivating it in Update ensures that
-			// no further input is captured
-			if( toggleWithKey )
-			{
-				if( Input.GetKeyDown( toggleKey ) )
-				{
-					if( isLogWindowVisible )
-						HideLogWindow();
-					else
-						ShowLogWindow();
-				}
-			}
-#endif
+            foreach (IConsoleVisibilityTrigger trigger in visibilityTriggers)
+                trigger.OnUpdate(this);
 		}
 
 		private void LateUpdate()

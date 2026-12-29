@@ -1,4 +1,6 @@
-﻿using UnityEditor;
+﻿using System;
+using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 
 namespace IngameDebugConsole
@@ -16,8 +18,7 @@ namespace IngameDebugConsole
 		private SerializedProperty popupVisibility;
 		private SerializedProperty popupVisibilityLogFilter;
 		private SerializedProperty startMinimized;
-		private SerializedProperty toggleWithKey;
-		private SerializedProperty toggleKey;
+        private SerializedProperty visibilityTriggers;
 		private SerializedProperty enableSearchbar;
 		private SerializedProperty topSearchbarMinWidth;
 		private SerializedProperty copyAllLogsOnResizeButtonClick;
@@ -40,7 +41,10 @@ namespace IngameDebugConsole
 		private SerializedProperty popupAvoidsScreenCutout;
 		private SerializedProperty autoFocusOnCommandInputField;
 
+        private ReorderableList visibilityTriggersDrawer;
+
 		private readonly GUIContent popupVisibilityLogFilterLabel = new GUIContent( "Log Filter", "Determines which log types will show the popup on screen" );
+        private readonly GUIContent visibilityTriggersLabel = new GUIContent("Visibility Triggers", "These triggers allow changing the console window's visibility with specific user actions.");
 		private readonly GUIContent receivedLogTypesLabel = new GUIContent( "Received Log Types", "Only these logs will be received by the console window, other logs will simply be skipped" );
 		private readonly GUIContent receiveInfoLogsLabel = new GUIContent( "Info" );
 		private readonly GUIContent receiveWarningLogsLabel = new GUIContent( "Warning" );
@@ -59,12 +63,7 @@ namespace IngameDebugConsole
 			popupVisibility = serializedObject.FindProperty( "popupVisibility" );
 			popupVisibilityLogFilter = serializedObject.FindProperty( "popupVisibilityLogFilter" );
 			startMinimized = serializedObject.FindProperty( "startMinimized" );
-			toggleWithKey = serializedObject.FindProperty( "toggleWithKey" );
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-			toggleKey = serializedObject.FindProperty( "toggleBinding" );
-#else
-			toggleKey = serializedObject.FindProperty( "toggleKey" );
-#endif
+            visibilityTriggers = serializedObject.FindProperty("visibilityTriggers");
 			enableSearchbar = serializedObject.FindProperty( "enableSearchbar" );
 			topSearchbarMinWidth = serializedObject.FindProperty( "topSearchbarMinWidth" );
 			receiveLogsWhileInactive = serializedObject.FindProperty( "receiveLogsWhileInactive" );
@@ -86,6 +85,14 @@ namespace IngameDebugConsole
 			avoidScreenCutout = serializedObject.FindProperty( "avoidScreenCutout" );
 			popupAvoidsScreenCutout = serializedObject.FindProperty( "popupAvoidsScreenCutout" );
 			autoFocusOnCommandInputField = serializedObject.FindProperty( "autoFocusOnCommandInputField" );
+
+            visibilityTriggersDrawer = new ReorderableList(serializedObject, visibilityTriggers)
+            {
+                onAddDropdownCallback = OnAddVisibilityTriggerButtonClicked,
+                drawHeaderCallback = (rect) => EditorGUI.LabelField(rect, visibilityTriggersLabel),
+                drawElementCallback = DrawVisibilityTriggerElement,
+                elementHeightCallback = GetVisibilityTriggerElementHeight,
+            };
 		}
 
 		public override void OnInspectorGUI()
@@ -125,9 +132,7 @@ namespace IngameDebugConsole
 				EditorGUI.indentLevel--;
 			}
 
-			EditorGUILayout.PropertyField( toggleWithKey );
-			if( toggleWithKey.boolValue )
-				DrawSubProperty( toggleKey );
+            visibilityTriggersDrawer.DoLayoutList();
 
 			EditorGUILayout.Space();
 
@@ -171,7 +176,7 @@ namespace IngameDebugConsole
 
 			EditorGUILayout.Space();
 
-			DrawPropertiesExcluding( serializedObject, "m_Script" );
+            DrawPropertiesExcluding(serializedObject, "m_Script", "visibilityTriggers");
 			serializedObject.ApplyModifiedProperties();
 		}
 
@@ -181,5 +186,53 @@ namespace IngameDebugConsole
 			EditorGUILayout.PropertyField( property );
 			EditorGUI.indentLevel--;
 		}
+
+        private void OnAddVisibilityTriggerButtonClicked(Rect buttonRect, ReorderableList list)
+        {
+            GenericMenu menu = new();
+            foreach (Type type in TypeCache.GetTypesDerivedFrom<IConsoleVisibilityTrigger>())
+            {
+                if (type.IsAbstract || !type.IsClass || type.ContainsGenericParameters || !Attribute.IsDefined(type, typeof(SerializableAttribute)))
+                    continue;
+
+                menu.AddItem(new GUIContent(ObjectNames.NicifyVariableName(type.Name)), false, (type) => AddVisibilityTrigger((Type)type, list), type);
+            }
+
+            menu.DropDown(buttonRect);
+        }
+
+        private void AddVisibilityTrigger(Type type, ReorderableList list)
+        {
+            serializedObject.Update();
+
+            int newIndex = visibilityTriggers.arraySize++;
+            SerializedProperty newTrigger = visibilityTriggers.GetArrayElementAtIndex(newIndex);
+            newTrigger.managedReferenceValue = Activator.CreateInstance(type, true);
+            newTrigger.isExpanded = true;
+
+            serializedObject.ApplyModifiedProperties();
+
+            list.index = newIndex;
+        }
+
+        private void DrawVisibilityTriggerElement(Rect rect, int index, bool isActive, bool isFocused)
+        {
+            SerializedProperty element = visibilityTriggers.GetArrayElementAtIndex(index);
+            rect.xMin += 10f;
+            EditorGUI.PropertyField(rect, element, GetVisibilityTriggerElementLabel(element), true);
+        }
+
+        private float GetVisibilityTriggerElementHeight(int index)
+        {
+            SerializedProperty element = visibilityTriggers.GetArrayElementAtIndex(index);
+            return EditorGUI.GetPropertyHeight(element, GetVisibilityTriggerElementLabel(element), true);
+        }
+
+        private GUIContent GetVisibilityTriggerElementLabel(SerializedProperty element)
+        {
+            string fullTypeName = element.managedReferenceFullTypename;
+            int classNameSeparatorIndex = Mathf.Max(fullTypeName.LastIndexOf(' '), Mathf.Max(fullTypeName.LastIndexOf('.'), fullTypeName.LastIndexOf('/'))) + 1;
+            return new GUIContent(ObjectNames.NicifyVariableName(fullTypeName.Substring(classNameSeparatorIndex)));
+        }
 	}
 }
