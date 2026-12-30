@@ -386,10 +386,12 @@ MonoBehaviour:
   transformComponent: {fileID: 22479264}
   imageComponent: {fileID: 11459012}
   canvasGroupComponent: {fileID: 225819852034701160}
-  logText: {fileID: 3887244321031527211}
+  logText:
+    Target: {fileID: 3887244321031527211}
   logTypeImage: {fileID: 11404142}
   logCountParent: {fileID: 104862}
-  logCountText: {fileID: 5450305048240168820}
+  logCountText:
+    Target: {fileID: 5450305048240168820}
   copyLogButton: {fileID: 114694923173451186}
 --- !u!114 &11456372
 MonoBehaviour:

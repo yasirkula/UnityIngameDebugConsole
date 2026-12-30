@@ -888,7 +888,8 @@ MonoBehaviour:
   maxExpandedLogLength: 10000
   autoFocusOnCommandInputField: 1
   logItemPrefab: {fileID: 11408050, guid: 391be5df5ef62f345bb76a1051c04da7, type: 3}
-  logItemFontOverride: {fileID: 0}
+  logItemFontOverride:
+    Target: {fileID: 0}
   infoLog: {fileID: 407995070955017344, guid: c1ae7a5b34794d2c878c4bb34c9f860b, type: 3}
   warningLog: {fileID: 26021140020153811, guid: c1ae7a5b34794d2c878c4bb34c9f860b, type: 3}
   errorLog: {fileID: 460217778624140393, guid: c1ae7a5b34794d2c878c4bb34c9f860b, type: 3}
@@ -2878,9 +2879,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   debugManager: {fileID: 11452418}
-  newInfoCountText: {fileID: 7682126221316033537}
-  newWarningCountText: {fileID: 7917212057380179541}
-  newErrorCountText: {fileID: 5379786813386287946}
+  newInfoCountText:
+    Target: {fileID: 7682126221316033537}
+  newWarningCountText:
+    Target: {fileID: 7917212057380179541}
+  newErrorCountText:
+    Target: {fileID: 5379786813386287946}
   alertColorInfo: {r: 0.050980393, g: 0.32941177, b: 0.5647059, a: 1}
   alertColorWarning: {r: 0.59607846, g: 0.45490196, b: 0, a: 1}
   alertColorError: {r: 0.5647059, g: 0.050980393, b: 0.050980393, a: 1}

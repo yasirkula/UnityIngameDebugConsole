@@ -1,7 +1,9 @@
 {
     "name": "IngameDebugConsole.Editor",
+    "rootNamespace": "IngameDebugConsole",
     "references": [
-        "IngameDebugConsole.Runtime"
+        "IngameDebugConsole.Runtime",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

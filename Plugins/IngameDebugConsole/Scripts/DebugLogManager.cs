@@ -211,7 +211,7 @@ namespace IngameDebugConsole
 		private DebugLogItem logItemPrefab;
 
         [SerializeField]
-        internal TMP_FontAsset logItemFontOverride;
+        internal FontWrapper logItemFontOverride;
 
 		// Visuals for different log types
 		[SerializeField]

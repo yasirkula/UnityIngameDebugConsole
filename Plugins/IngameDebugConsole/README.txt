@@ -1,4 +1,4 @@
-= In-game Debug Console (v1.9.1) =
+= In-game Debug Console (v1.9.2) =
 
 Documentation: https://github.com/yasirkula/UnityIngameDebugConsole
 FAQ: https://github.com/yasirkula/UnityIngameDebugConsole#faq

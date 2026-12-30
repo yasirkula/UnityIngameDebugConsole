@@ -26,16 +26,16 @@ namespace IngameDebugConsole
 		private CanvasGroup canvasGroupComponent;
 		public CanvasGroup CanvasGroup { get { return canvasGroupComponent; } }
 
-		[SerializeField]
-		private TextMeshProUGUI logText;
+        [SerializeField]
+        private TextWrapper logText;
 		[SerializeField]
 		private Image logTypeImage;
 
 		// Objects related to the collapsed count of the debug entry
 		[SerializeField]
 		private GameObject logCountParent;
-		[SerializeField]
-		private TextMeshProUGUI logCountText;
+        [SerializeField]
+        private TextWrapper logCountText;
 
 		[SerializeField]
 		private Button copyLogButton;
@@ -67,8 +67,10 @@ namespace IngameDebugConsole
 			logTextOriginalSize = logText.rectTransform.sizeDelta;
 			copyLogButtonHeight = ( copyLogButton.transform as RectTransform ).anchoredPosition.y + ( copyLogButton.transform as RectTransform ).sizeDelta.y + 2f; // 2f: space between text and button
 
-            if (listView.manager.logItemFontOverride != null)
-                logText.font = listView.manager.logItemFontOverride;
+            if (logText.Target is TextMeshProUGUI tmpText && listView.manager.logItemFontOverride.Target is TMP_FontAsset tmpFont)
+                tmpText.font = tmpFont;
+            else if (logText.Target is Text legacyText && listView.manager.logItemFontOverride.Target is Font legacyFont)
+                legacyText.font = legacyFont;
 
 			copyLogButton.onClick.AddListener( CopyLog );
 #if !UNITY_EDITOR && UNITY_WEBGL
@@ -88,6 +90,9 @@ namespace IngameDebugConsole
 			{
 				size.y = listView.SelectedItemHeight;
 
+                if (logText.Target is Text legacyText)
+                    legacyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+
 				if( !copyLogButton.gameObject.activeSelf )
 				{
 					copyLogButton.gameObject.SetActive( true );
@@ -99,6 +104,9 @@ namespace IngameDebugConsole
 			else
 			{
 				size.y = listView.ItemHeight;
+
+                if (logText.Target is Text legacyText)
+                    legacyText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
 				if( copyLogButton.gameObject.activeSelf )
 				{
@@ -118,7 +126,7 @@ namespace IngameDebugConsole
 		// Show the collapsed count of the debug entry
 		public void ShowCount()
 		{
-			logCountText.SetText( "{0}", logEntry.count );
+            logCountText.SetText(logEntry.count);
 
 			if( !logCountParent.activeSelf )
 				logCountParent.SetActive( true );
@@ -150,13 +158,7 @@ namespace IngameDebugConsole
                 if (text.Length <= maxLogLength)
                     logText.text = text;
                 else
-                {
-                    if (listView.manager.textBuffer.Length < maxLogLength)
-                        listView.manager.textBuffer = new char[maxLogLength];
-
-                    text.CopyTo(0, listView.manager.textBuffer, 0, maxLogLength);
-                    logText.SetText(listView.manager.textBuffer, 0, maxLogLength);
-                }
+                    logText.SetText(text, 0, maxLogLength, listView.manager);
             }
             else
             {
@@ -174,11 +176,7 @@ namespace IngameDebugConsole
                     sb.Append(" ").Append(text, 0, Mathf.Min(text.Length, maxLogLength - sb.Length));
                 }
 
-                if (listView.manager.textBuffer.Length < sb.Length)
-                    listView.manager.textBuffer = new char[sb.Length];
-
-                sb.CopyTo(0, listView.manager.textBuffer, 0, sb.Length);
-                logText.SetText(listView.manager.textBuffer, 0, sb.Length);
+                logText.SetText(sb, listView.manager);
             }
         }
 
@@ -230,24 +228,38 @@ namespace IngameDebugConsole
 			}
 		}
 
-		/// Here, we're using <see cref="TMP_Text.GetRenderedValues(bool)"/> instead of <see cref="TMP_Text.preferredHeight"/> because the latter doesn't take
-		/// <see cref="TMP_Text.maxVisibleCharacters"/> into account. However, for <see cref="TMP_Text.GetRenderedValues(bool)"/> to work, we need to give it
-		/// enough space (increase log item's height) and let it regenerate its mesh <see cref="TMP_Text.ForceMeshUpdate"/>.
-		public float CalculateExpandedHeight( DebugLogEntry logEntry, DebugLogEntryTimestamp? logEntryTimestamp )
-		{
-			string text = logText.text;
-			Vector2 size = ( transform as RectTransform ).sizeDelta;
+        /// Here, we're using <see cref="TMP_Text.GetRenderedValues(bool)"/> instead of <see cref="TMP_Text.preferredHeight"/> because the latter doesn't take
+        /// <see cref="TMP_Text.maxVisibleCharacters"/> into account. However, for <see cref="TMP_Text.GetRenderedValues(bool)"/> to work, we need to give it
+        /// enough space (increase log item's height) and let it regenerate its mesh <see cref="TMP_Text.ForceMeshUpdate"/>.
+        public float CalculateExpandedHeight(DebugLogEntry logEntry, DebugLogEntryTimestamp? logEntryTimestamp)
+        {
+            string text = logText.text;
+            float result = 0f;
+            if (logText.Target is TextMeshProUGUI tmpText)
+            {
+                Vector2 size = (transform as RectTransform).sizeDelta;
+                (transform as RectTransform).sizeDelta = new Vector2(size.x, 10000f);
 
-			( transform as RectTransform ).sizeDelta = new Vector2( size.x, 10000f );
-			SetText( logEntry, logEntryTimestamp, true );
-			logText.ForceMeshUpdate();
-			float result = logText.GetRenderedValues( true ).y + copyLogButtonHeight;
+                SetText(logEntry, logEntryTimestamp, true);
+                tmpText.ForceMeshUpdate();
+                result = tmpText.GetRenderedValues(true).y + copyLogButtonHeight;
 
-			( transform as RectTransform ).sizeDelta = size;
-			logText.text = text;
+                (transform as RectTransform).sizeDelta = size;
+            }
+            else if (logText.Target is Text legacyText)
+            {
+                HorizontalWrapMode wrapMode = legacyText.horizontalOverflow;
 
-			return Mathf.Max( listView.ItemHeight, result );
-		}
+                SetText(logEntry, logEntryTimestamp, true);
+                legacyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                result = legacyText.preferredHeight + copyLogButtonHeight;
+
+                legacyText.horizontalOverflow = wrapMode;
+            }
+
+            logText.text = text;
+            return Mathf.Max(listView.ItemHeight, result);
+        }
 
 		// Return a string containing complete information about the debug entry
 		public override string ToString()

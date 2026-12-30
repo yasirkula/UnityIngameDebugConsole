@@ -2,7 +2,6 @@
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using System.Collections;
-using TMPro;
 #if UNITY_EDITOR
 using Screen = UnityEngine.Device.Screen; // To support Device Simulator on Unity 2021.1+
 #endif
@@ -27,11 +26,11 @@ namespace IngameDebugConsole
 		private DebugLogManager debugManager;
 
 		[SerializeField]
-		private TextMeshProUGUI newInfoCountText;
+		private TextWrapper newInfoCountText;
 		[SerializeField]
-		private TextMeshProUGUI newWarningCountText;
+		private TextWrapper newWarningCountText;
 		[SerializeField]
-		private TextMeshProUGUI newErrorCountText;
+		private TextWrapper newErrorCountText;
 
 		[SerializeField]
 		private Color alertColorInfo;
@@ -84,23 +83,23 @@ namespace IngameDebugConsole
 
 		public void NewLogsArrived( int newInfo, int newWarning, int newError )
 		{
-			if( newInfo > 0 )
-			{
-				newInfoCount += newInfo;
-				newInfoCountText.text = newInfoCount.ToString();
-			}
+            if (newInfo > 0)
+            {
+                newInfoCount += newInfo;
+                newInfoCountText.SetText(newInfoCount);
+            }
 
-			if( newWarning > 0 )
-			{
-				newWarningCount += newWarning;
-				newWarningCountText.text = newWarningCount.ToString();
-			}
+            if (newWarning > 0)
+            {
+                newWarningCount += newWarning;
+                newWarningCountText.SetText(newWarningCount);
+            }
 
-			if( newError > 0 )
-			{
-				newErrorCount += newError;
-				newErrorCountText.text = newErrorCount.ToString();
-			}
+            if (newError > 0)
+            {
+                newErrorCount += newError;
+                newErrorCountText.SetText(newErrorCount);
+            }
 
 			if( newErrorCount > 0 )
 				backgroundImage.color = alertColorError;
